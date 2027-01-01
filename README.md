@@ -1,4 +1,8 @@
-# Texture MC
+<p align="center">
+  <img src="logo.png" alt="TexMorph MC logo" width="256">
+</p>
+
+# TexMorph MC
 
 An offline, single-file **Minecraft texture converter** — open `texture-mc.html` in any browser, no install, no server, no libraries.
 
@@ -19,8 +23,13 @@ An offline, single-file **Minecraft texture converter** — open `texture-mc.htm
 |---|---|
 | `texture-mc.html` | The entire app (HTML + CSS + JS, self-contained) |
 | `Launch-Texture-MC.bat` | Windows launcher |
+| `logo.png` | Project logo |
 
 ## Notes
 
 - Works fully offline from `file://`; nothing is uploaded anywhere.
 - Tested in Chrome. Layout auto-detection assumes same-size sprites on a regular layout — for odd layouts, untick "Detect layout" and enter the number of sprites manually.
+
+## License
+
+[MIT](LICENSE) © 2027 archimedv2
