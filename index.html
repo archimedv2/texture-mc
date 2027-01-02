@@ -7,8 +7,8 @@
 <title>TexMorph MC — Minecraft texture converter</title>
 <style>
   :root {
-    --bg:#15171c; --surface:#1f2229; --surface-2:#272b34; --surface-3:#12141a;
-    --fg:#eceef2; --fg-muted:#a3aab6; --border:#343947; --border-strong:#4b5262;
+    --bg:#14161b; --surface:#1e2129; --surface-2:#262a34; --surface-3:#111318;
+    --fg:#eceef2; --fg-muted:#9aa2b1; --border:#333947; --border-strong:#495062;
     --accent:#54c458; --on-accent:#0b1a0d; --focus:#cfd6e0;
     --keep:#54c458; --drop:#e26363;
     --warn-fg:#e8b74a; --warn-bg:#2d2614; --warn-bd:#5a4c22;
@@ -18,7 +18,12 @@
     --font-mono:"Cascadia Mono",Consolas,"SF Mono",Menlo,monospace;
     --fs-12:12px; --fs-13:13px; --fs-14:14px; --fs-16:16px; --fs-20:20px;
     --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px;
-    --r-ctl:6px; --r-panel:10px; --t-fast:120ms;
+    --r-ctl:7px; --r-panel:12px;
+    --ease:cubic-bezier(.2,0,0,1);
+    --t-fast:120ms; --t-med:180ms; --t-slow:260ms;
+    --shadow-panel:0 12px 32px -20px rgba(0,0,0,.6);
+    --shadow-pop:0 8px 22px -10px rgba(0,0,0,.55);
+    --shadow-glow:0 6px 18px -6px rgba(84,196,88,.5);
     --checker:repeating-conic-gradient(#2b2f38 0 25%,#1d2027 0 50%) 0 0 / 20px 20px;
     color-scheme:dark;
   }
@@ -32,17 +37,18 @@
   [hidden] { display:none !important; }
   h1, h2, h3, p { margin:0; }
   button, input, select { font:inherit; color:inherit; }
-  :focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+  :focus-visible { outline:2px solid var(--focus); outline-offset:2px; border-radius:4px; }
+  ::selection { background:rgba(84,196,88,.35); }
   .mono { font-family:var(--font-mono); font-variant-numeric:tabular-nums; }
   .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 
-  /* ---------- top bar ---------- */
+  /* ---------- barre supérieure ---------- */
   .topbar {
     display:flex; align-items:center; justify-content:space-between; gap:var(--sp-4);
     padding:var(--sp-3) var(--sp-5); background:var(--surface); border-bottom:1px solid var(--border);
   }
   .brand { display:flex; align-items:center; gap:var(--sp-3); min-width:0; }
-  .brand .mark { width:28px; height:28px; flex:none; }
+  .brand .mark { width:30px; height:30px; flex:none; border-radius:7px; box-shadow:0 0 0 1px rgba(255,255,255,.1); }
   .brand h1 { font:600 var(--fs-16)/1.2 var(--font-display); letter-spacing:-.01em; }
   .brand p { font-size:var(--fs-12); letter-spacing:.01em; color:var(--fg-muted); margin-top:2px; }
 
@@ -52,33 +58,36 @@
     min-height:36px; padding:0 14px; border-radius:var(--r-ctl); border:1px solid transparent;
     font-weight:600; font-size:var(--fs-13); letter-spacing:.02em; cursor:pointer;
     background:var(--accent); color:var(--on-accent); white-space:nowrap;
-    transition:filter var(--t-fast) ease-out, background var(--t-fast) ease-out;
+    transition:filter var(--t-fast) var(--ease), background var(--t-fast) var(--ease),
+      transform var(--t-fast) var(--ease), box-shadow var(--t-med) var(--ease);
   }
-  .btn:hover { filter:brightness(1.08); }
-  .btn:active { transform:translateY(1px); }
-  .btn:disabled { background:var(--surface-2); color:var(--fg-muted); cursor:not-allowed; filter:none; transform:none; }
+  .btn:hover { filter:brightness(1.08); box-shadow:var(--shadow-glow); transform:translateY(-1px); }
+  .btn:active { transform:translateY(0) scale(.98); box-shadow:none; }
+  .btn:disabled { background:var(--surface-2); color:var(--fg-muted); cursor:not-allowed; filter:none; transform:none; box-shadow:none; }
   .btn.ghost { background:transparent; border-color:var(--border-strong); color:var(--fg); }
-  .btn.ghost:hover { background:var(--surface-2); filter:none; }
+  .btn.ghost:hover { background:var(--surface-2); box-shadow:none; filter:none; }
   .btn.block { width:100%; }
   .ic { width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; }
   .ibtn {
     display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; padding:0;
     border-radius:var(--r-ctl); border:1px solid transparent; background:transparent; color:var(--fg-muted); cursor:pointer;
-    transition:background var(--t-fast) ease-out, color var(--t-fast) ease-out;
+    transition:background var(--t-fast) var(--ease), color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
   }
+  .ibtn .ic { transition:transform var(--t-fast) var(--ease); }
   .ibtn:hover { background:var(--surface-2); color:var(--fg); }
   .ibtn[aria-pressed="true"] { background:var(--surface-3); color:var(--fg); border-color:var(--border-strong); }
+  .ibtn[aria-pressed="true"] .ic { transform:scale(1.08); }
   .ibtn:disabled { color:var(--fg-muted); opacity:.4; cursor:not-allowed; background:transparent; border-color:transparent; }
   .sep { width:1px; height:20px; background:var(--border); margin:0 var(--sp-1); }
 
-  /* ---------- workbench ---------- */
+  /* ---------- établi ---------- */
   .workbench {
     flex:1; display:grid; grid-template-columns:300px minmax(0,1fr) minmax(0,1fr);
     gap:var(--sp-4); padding:var(--sp-4) var(--sp-5) var(--sp-5); align-items:start;
   }
   .rail { display:flex; flex-direction:column; gap:var(--sp-3); min-width:0; }
-  .group { background:var(--surface); border:1px solid var(--border); border-radius:var(--r-panel); padding:14px 16px 16px; }
-  .group h2 { font:600 var(--fs-12)/1.3 var(--font-ui); letter-spacing:.08em; text-transform:uppercase; color:var(--fg-muted); margin-bottom:var(--sp-3); }
+  .group { background:var(--surface); border:1px solid var(--border); border-radius:var(--r-panel); padding:14px 16px 16px; box-shadow:var(--shadow-panel); }
+  .group h2 { font:600 var(--fs-12)/1.3 var(--font-ui); letter-spacing:.09em; text-transform:uppercase; color:var(--fg-muted); margin-bottom:var(--sp-3); }
   .field { display:flex; flex-direction:column; gap:6px; margin-top:var(--sp-3); }
   .field:first-of-type { margin-top:0; }
   .field > label, .field-label { font-size:var(--fs-12); font-weight:500; letter-spacing:.02em; }
@@ -88,29 +97,35 @@
 
   select, .input {
     appearance:none; -webkit-appearance:none;
-    background:var(--surface-3) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a3aab6' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;
+    background:var(--surface-3) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239aa2b1' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;
     border:1px solid var(--border-strong); border-radius:var(--r-ctl);
     padding:6px 30px 6px 10px; font-size:var(--fs-13); min-height:34px; width:100%;
+    transition:border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease);
   }
   select:hover, .input:hover { border-color:#5f677a; }
   .input { width:76px; padding:6px 8px; background-image:none; text-align:center; font-family:var(--font-mono); font-size:var(--fs-13); -moz-appearance:textfield; }
   .input::-webkit-inner-spin-button, .input::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
   .input.lg { width:100%; }
+  .input.txt { text-align:left; font-family:var(--font-ui); }
 
   input[type=range] { appearance:none; -webkit-appearance:none; width:100%; height:28px; background:transparent; margin:0; cursor:pointer; }
   input[type=range]::-webkit-slider-runnable-track { height:4px; border-radius:2px; background:linear-gradient(to right, var(--fg-muted) var(--p,50%), var(--border-strong) var(--p,50%)); }
-  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:16px; height:16px; margin-top:-6px; border-radius:50%; background:var(--fg); border:0; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:16px; height:16px; margin-top:-6px; border-radius:50%; background:var(--fg); border:0; transition:box-shadow var(--t-fast) var(--ease); }
+  input[type=range]:hover::-webkit-slider-thumb { box-shadow:0 0 0 5px rgba(236,238,242,.12); }
   input[type=range]::-moz-range-track { height:4px; border-radius:2px; background:var(--border-strong); }
   input[type=range]::-moz-range-progress { height:4px; border-radius:2px; background:var(--fg-muted); }
   input[type=range]::-moz-range-thumb { width:16px; height:16px; border-radius:50%; background:var(--fg); border:0; }
 
   .check { display:flex; align-items:center; gap:10px; min-height:28px; cursor:pointer; font-size:var(--fs-13); }
-  .check input { width:16px; height:16px; margin:0; flex:none; accent-color:var(--fg); }
+  .check input { width:16px; height:16px; margin:0; flex:none; accent-color:var(--fg); transition:transform var(--t-fast) var(--ease); }
+  .check:hover input { transform:scale(1.12); }
   .checks { display:flex; flex-direction:column; gap:var(--sp-1); margin-top:var(--sp-2); }
   .check.off { color:var(--fg-muted); }
+  .btn.sm { min-height:26px; padding:0 10px; font-size:var(--fs-12); min-width:0; }
+  #sheetBtns .btn + .btn { margin-top:6px; }
 
   /* ---------- panneaux ---------- */
-  .panel { background:var(--surface); border:1px solid var(--border); border-radius:var(--r-panel); display:flex; flex-direction:column; min-width:0; }
+  .panel { background:var(--surface); border:1px solid var(--border); border-radius:var(--r-panel); display:flex; flex-direction:column; min-width:0; box-shadow:var(--shadow-panel); }
   .panel-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--sp-2) var(--sp-3); padding:10px 10px 10px 16px; border-bottom:1px solid var(--border); }
   .panel-title { flex:1; min-width:180px; }
   .panel-title h2 { font:600 var(--fs-14)/1.3 var(--font-ui); }
@@ -119,8 +134,14 @@
   .viewport { position:relative; display:flex; overflow:auto; padding:var(--sp-4); height:clamp(300px, 56vh, 600px); }
   .viewport.empty { height:auto; min-height:280px; }
   .viewwrap { position:relative; }
-  .view-tools { position:absolute; right:24px; bottom:24px; display:flex; gap:2px; padding:2px; background:rgba(31,34,41,.95); border:1px solid var(--border-strong); border-radius:var(--r-ctl); }
-  .stage { position:relative; flex:none; margin:auto; background:var(--checker); box-shadow:0 0 0 1px var(--border-strong); }
+  .view-tools {
+    position:absolute; right:24px; bottom:24px; display:flex; gap:2px; padding:2px;
+    background:rgba(30,33,41,.88); border:1px solid var(--border-strong); border-radius:var(--r-ctl);
+    box-shadow:var(--shadow-pop); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+    transition:opacity var(--t-med) var(--ease), transform var(--t-med) var(--ease);
+  }
+  .view-tools:hover { border-color:#5f677a; }
+  .stage { position:relative; flex:none; margin:auto; background:var(--checker); box-shadow:0 0 0 1px var(--border-strong); animation:stage-in var(--t-med) var(--ease); }
   .stage.dark { background:#0d0e12; }
   .stage.light { background:#f3f4f6; }
   .stage .base { position:absolute; inset:0; width:100%; height:100%; display:block; }
@@ -133,39 +154,42 @@
     margin:auto; width:100%; max-width:460px; padding:var(--sp-6) var(--sp-5);
     border:1.5px dashed var(--border-strong); border-radius:var(--r-panel);
     display:flex; flex-direction:column; align-items:center; gap:var(--sp-3); text-align:center;
+    transition:border-color var(--t-med) var(--ease), background var(--t-med) var(--ease), transform var(--t-med) var(--ease);
   }
-  .dropzone .ic { width:28px; height:28px; color:var(--fg-muted); }
+  .dropzone .ic { width:28px; height:28px; color:var(--fg-muted); transition:transform var(--t-med) var(--ease), color var(--t-med) var(--ease); }
   .dropzone h3 { font:600 var(--fs-16)/1.4 var(--font-display); }
   .dropzone p { color:var(--fg-muted); font-size:var(--fs-14); max-width:38ch; }
   .dropzone .row { justify-content:center; margin-top:var(--sp-1); }
-  body.dragging .dropzone { border-color:var(--fg); }
+  body.dragging .dropzone { border-color:var(--fg); background:rgba(236,238,242,.04); transform:scale(1.01); }
+  body.dragging .dropzone .ic { color:var(--fg); transform:scale(1.15) translateY(-2px); }
   .veil {
     position:fixed; inset:10px; z-index:50; display:flex; align-items:center; justify-content:center;
-    border:2px dashed var(--fg); border-radius:14px; background:rgba(21,23,28,.86);
-    font:600 var(--fs-20)/1.3 var(--font-display); pointer-events:none;
+    border:2px dashed var(--fg); border-radius:14px; background:rgba(20,22,27,.88);
+    font:600 var(--fs-20)/1.3 var(--font-display); pointer-events:none; animation:veil-in var(--t-fast) var(--ease);
   }
 
   .empty { margin:auto; text-align:center; color:var(--fg-muted); font-size:var(--fs-14); max-width:34ch; padding:var(--sp-5); }
-  .alert { margin:var(--sp-3) var(--sp-4) 0; padding:8px 12px; border-radius:var(--r-ctl); font-size:var(--fs-13); border:1px solid var(--border-strong); background:var(--surface-2); }
+  .alert {
+    margin:var(--sp-3) var(--sp-4) 0; padding:8px 12px; border-radius:var(--r-ctl); font-size:var(--fs-13);
+    border:1px solid var(--border-strong); background:var(--surface-2); animation:alert-in var(--t-med) var(--ease);
+  }
   .alert.warn { color:var(--warn-fg); background:var(--warn-bg); border-color:var(--warn-bd); }
   .alert.err { color:var(--err-fg); background:var(--err-bg); border-color:var(--err-bd); }
   .hint { padding:var(--sp-2) var(--sp-4) var(--sp-3); font-size:var(--fs-14); letter-spacing:0; color:var(--fg-muted); }
   .hint b { font-weight:600; color:var(--fg); }
   .swatches { display:flex; flex-wrap:wrap; gap:6px; padding:var(--sp-2) var(--sp-4) var(--sp-3); align-items:center; min-height:44px; }
   .swatches:empty { display:none; }
-  .sw { width:26px; height:26px; padding:0; border-radius:4px; border:1px solid rgba(255,255,255,.16); cursor:pointer; flex:none; }
+  .sw {
+    width:26px; height:26px; padding:0; border-radius:5px; border:1px solid rgba(255,255,255,.16); cursor:pointer; flex:none;
+    transition:transform var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+  }
+  .sw:hover { transform:scale(1.14); border-color:rgba(255,255,255,.4); }
+  .sw:active { transform:scale(1.02); }
   .sw[aria-pressed="true"] { outline:2px solid var(--fg); outline-offset:1px; }
   .sw-custom { position:relative; overflow:hidden; background:var(--surface-3); display:inline-flex; align-items:center; justify-content:center; color:var(--fg-muted); }
   .sw-custom input { position:absolute; inset:-8px; width:44px; height:44px; opacity:0; cursor:pointer; }
-  .legend { display:flex; gap:var(--sp-4); font-size:var(--fs-12); color:var(--fg-muted); }
-  .legend i { display:inline-block; width:12px; height:12px; border-radius:2px; vertical-align:-1px; margin-right:6px; }
-  .legend .k i { background:var(--keep); opacity:.6; }
-  .legend .d i { background:var(--drop); opacity:.7; }
 
   /* ---------- planche de sprites ---------- */
-  .input.txt { text-align:left; font-family:var(--font-ui); }
-  .btn.sm { min-height:26px; padding:0 10px; font-size:var(--fs-12); min-width:0; }
-  #sheetBtns .btn + .btn { margin-top:6px; }
   .galbar { display:flex; align-items:center; justify-content:space-between; gap:var(--sp-2); padding:8px 16px; border-bottom:1px solid var(--border); }
   .galbar .meta { display:inline; margin:0; white-space:normal; }
   .gallery {
@@ -175,10 +199,10 @@
   .thumb {
     position:relative; width:64px; height:64px; flex:none; overflow:hidden; cursor:pointer;
     border:1px solid var(--border-strong); border-radius:var(--r-ctl); background:var(--checker);
-    transition:border-color var(--t-fast) ease-out;
+    transition:border-color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
   }
-  .thumb:hover { border-color:#6b7488; }
-  .thumb.sel { border-color:var(--accent); outline:2px solid var(--accent); outline-offset:1px; }
+  .thumb:hover { border-color:#6b7488; transform:translateY(-2px); box-shadow:var(--shadow-pop); }
+  .thumb.sel { border-color:var(--accent); outline:2px solid var(--accent); outline-offset:1px; animation:sel-pop var(--t-med) var(--ease); }
   .thumb canvas { position:absolute; inset:0; width:100%; height:100%; display:block; image-rendering:pixelated; }
   .thumb.off canvas { opacity:.22; }
   .thumb.void::after { content:''; position:absolute; inset:0; background:repeating-linear-gradient(45deg, transparent 0 6px, rgba(255,255,255,.05) 6px 7px); }
@@ -186,15 +210,45 @@
   .thumb .inc {
     position:absolute; right:2px; top:2px; width:18px; height:18px; padding:0; border:0; border-radius:4px;
     background:rgba(0,0,0,.6); color:var(--fg-muted); display:inline-flex; align-items:center; justify-content:center; cursor:pointer;
+    transition:background var(--t-fast) var(--ease), color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
   }
-  .thumb .inc .ic { width:12px; height:12px; stroke-width:3.2; opacity:0; }
+  .thumb .inc .ic { width:12px; height:12px; stroke-width:3.2; opacity:0; transition:opacity var(--t-fast) var(--ease); }
+  .thumb .inc:hover { transform:scale(1.15); }
   .thumb .inc[aria-pressed="true"] { color:var(--on-accent); background:var(--accent); }
   .thumb .inc[aria-pressed="true"] .ic, .thumb:hover .inc .ic { opacity:1; }
+  .gallery.anim .thumb { animation:thumb-in var(--t-med) var(--ease) backwards; animation-delay:calc(var(--i, 0) * 16ms); }
+
+  /* ---------- défilement ---------- */
+  .viewport, .gallery, .rail { scrollbar-width:thin; scrollbar-color:#3a4050 transparent; }
+  .viewport::-webkit-scrollbar, .gallery::-webkit-scrollbar, .rail::-webkit-scrollbar { width:10px; height:10px; }
+  .viewport::-webkit-scrollbar-thumb, .gallery::-webkit-scrollbar-thumb, .rail::-webkit-scrollbar-thumb {
+    background:#3a4050; border-radius:5px; border:2px solid transparent; background-clip:content-box;
+  }
+  .viewport::-webkit-scrollbar-thumb:hover, .gallery::-webkit-scrollbar-thumb:hover, .rail::-webkit-scrollbar-thumb:hover { background:#4d5468; background-clip:content-box; }
+  .viewport::-webkit-scrollbar-track, .gallery::-webkit-scrollbar-track, .rail::-webkit-scrollbar-track { background:transparent; }
+  .viewport::-webkit-scrollbar-corner, .gallery::-webkit-scrollbar-corner { background:transparent; }
+
+  /* ---------- entrées en scène (une fois par affichage) ---------- */
+  @keyframes rise { from { opacity:0; transform:translateY(8px); } }
+  @keyframes stage-in { from { opacity:0; transform:scale(.985); } }
+  @keyframes alert-in { from { opacity:0; transform:translateY(-4px); } }
+  @keyframes veil-in { from { opacity:0; transform:scale(.99); } }
+  @keyframes thumb-in { from { opacity:0; transform:scale(.9); } }
+  @keyframes sel-pop { 0% { transform:scale(.96); } 100% { transform:scale(1); } }
+  .rail .group, .panel { animation:rise var(--t-slow) var(--ease) backwards; }
+  .rail .group:nth-child(2) { animation-delay:50ms; }
+  .rail .group:nth-child(3) { animation-delay:100ms; }
+  .rail .group:nth-child(4) { animation-delay:150ms; }
+  .rail .group:nth-child(5) { animation-delay:200ms; }
+  .rail .group:nth-child(n+6) { animation-delay:250ms; }
+  #srcPanel { animation-delay:120ms; }
+  #outPanel { animation-delay:180ms; }
 
   /* ---------- responsive ---------- */
   @media (max-width: 1179px) {
     .workbench { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
     .rail { grid-column:1 / -1; display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); align-items:start; }
+    .rail .group { animation-delay:0s; }
   }
   @media (max-width: 719px) {
     .workbench { grid-template-columns:minmax(0,1fr); padding:var(--sp-3); gap:var(--sp-3); }
@@ -203,7 +257,10 @@
     .brand p { display:none; }
     .viewport { height:clamp(260px, 70vw, 460px); padding:var(--sp-3); }
   }
-  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition:none !important; } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition:none !important; animation-duration:0s !important; animation-delay:0s !important; }
+    .view-tools { backdrop-filter:none; -webkit-backdrop-filter:none; }
+  }
 </style>
 </head>
 <body>
@@ -252,6 +309,7 @@
         <select id="appMode">
           <option value="single" selected>Single texture</option>
           <option value="sheet">Sprite sheet (multiple textures)</option>
+          <option value="block">Cube block (6-face template)</option>
         </select>
       </div>
       <div id="sheetFields" hidden>
@@ -267,6 +325,10 @@
           </div>
         </div>
         <p class="readout mono" id="sheetInfo">Load an image to analyse its layout.</p>
+      </div>
+      <div id="blockFields" hidden>
+        <p class="readout mono" id="blockInfo">Load a template to find the 6 faces.</p>
+        <p class="readout">Looks for the classic layout: 4 side faces in a row, the top face above and the bottom face below. Each face is exported as <span class="mono">up / down / north / east / south / west</span>, ready for a block model.</p>
       </div>
     </section>
 
@@ -423,6 +485,7 @@
             <button id="btnOpen2" class="btn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-open"/></svg>Choose an image</button>
             <button id="btnSample" class="btn ghost" type="button">Try the sample</button>
             <button id="btnSampleSheet" class="btn ghost" type="button">Try a sprite sheet</button>
+            <button id="btnSampleBlock" class="btn ghost" type="button">Try a block template</button>
           </div>
         </div>
         <div class="stage" id="srcStage" hidden>
@@ -515,11 +578,13 @@ const S = {
   hoverSrc: -1, hoverOut: null,
   zoomSrc: null, zoomOut: null,   // px CSS par pixel ; null = ajuster à la fenêtre
   painting: null,
-  mode: 'single',     // 'single' | 'sheet'
+  mode: 'single',     // 'single' | 'sheet' | 'block'
   sheet: null,        // planche : { key, LX, LY, sc, sr, colOf, rowOf, occ, ax, ay }
-  sprites: [],        // un objet par tuile : { geo, rgba, mask, maskEdits, out, base, edits, undo, redo, on, … }
+  sprites: [],        // un objet par tuile/face : { geo, rgba, mask, maskEdits, out, base, edits, undo, redo, on, … }
   sel: 0,             // index du sprite retouché
   sheetKey: '', hintSrc: null,
+  block: null,        // gabarit de bloc : { key, faces: [{ name, x0, y0, x1, y1 }], F, hinge }
+  blockMask: null,    // fond du gabarit retiré une fois : { key, base } (masque au niveau pixel)
 };
 const DX = [1, -1, 0, 0], DY = [0, 0, 1, -1];
 
@@ -599,7 +664,7 @@ function installSource(img, url, name) {
   S.src = { img, url, w: px.w, h: px.h, data: px.data, name, base: (name.replace(/\.[^.]*$/, '') || 'texture').slice(0, 48), factor: px.factor };
   S.det = null; S.geo = null; S.grid = null; S.maskEdits.clear(); S.outEdits.clear();
   S.undo.length = S.redo.length = 0; S.pickedBg = null; S.zoomSrc = null; S.zoomOut = null;
-  S.sheet = null; S.sprites = []; S.sel = 0; S.hintSrc = null;
+  S.sheet = null; S.sprites = []; S.sel = 0; S.hintSrc = null; S.block = null; S.blockMask = null;
   $('prefix').value = S.src.base;
   setSelect($('gridMode'), 'auto');
   $('customCols').value = $('customRows').value = 16;
@@ -1252,10 +1317,10 @@ function run() {
 /* Traite une grille de cases (la texture entière, ou une tuile d’une planche) :
    fond, nettoyages, recadrage, rééchantillonnage, palette. Renvoie la texture
    (`out`, sans les retouches pixel : `clean` en garde une copie) et ses stats. */
-function convertCells(g, cols, rows, o) {
-  const N = cols * rows, notes = [], c = [0, 0, 0];
 
-  // ---- fond ----
+/* ---- étape 1 : fond, nettoyages, retouches du masque ---- */
+function bgAndClean(g, cols, rows, o, notes) {
+  const N = cols * rows, c = [0, 0, 0];
   let mask = new Uint8Array(N), hasBg = false, removedShare = 0;
   if (o.bgMode === 'color') {
     if (o.pickedBg) {
@@ -1277,13 +1342,14 @@ function convertCells(g, cols, rows, o) {
       }
     }
   }
-
-  // ---- nettoyages ----
   if (hasBg && o.optFringe) { const k = removeFringe(g, mask, cols, rows, o.tol); for (let i = 0; i < N; i++) if (k[i]) mask[i] = 1; }
   if (o.optSpeckle) { const k = removeSpeckles(g, mask, cols, rows); for (let i = 0; i < N; i++) if (k[i]) mask[i] = 1; }
   for (const [i, v] of o.maskEdits) if (i < N) mask[i] = v;      // la retouche gagne toujours
+  return { mask, hasBg, removedShare };
+}
 
-  // ---- cellules conservées, recadrées sur leur cadre ----
+/* ---- étape 2 : cases conservées, recadrées, rééchantillonnées, palette ---- */
+function finishCells(g, cols, rows, mask, o, notes) {
   let minX = cols, minY = rows, maxX = -1, maxY = -1, count = 0;
   for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
     const i = y * cols + x;
@@ -1291,10 +1357,10 @@ function convertCells(g, cols, rows, o) {
     count++;
     if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y;
   }
-  if (!count) return { out: null, clean: null, mask, notes, count: 0 };
+  if (!count) return { out: null, clean: null, count: 0 };
   const cw = maxX - minX + 1, ch = maxY - minY + 1;
   // un fond qui retire l’essentiel en laissant un contenu collé aux bords : c’est une texture plein cadre
-  if (hasBg && removedShare > 0.6 && !o.maskEdits.size && (minX === 0) + (maxX === cols - 1) + (minY === 0) + (maxY === rows - 1) >= 2)
+  if (o.hasBg && o.removedShare > 0.6 && !o.maskEdits.size && (minX === 0) + (maxX === cols - 1) + (minY === 0) + (maxY === rows - 1) >= 2)
     notes.push(['The automatic background removes a large share of the image. If it is a full-frame texture, choose "None" under Background.', '']);
   const kept = new Uint8ClampedArray(cw * ch * 4);
   for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
@@ -1327,7 +1393,14 @@ function convertCells(g, cols, rows, o) {
   const out = new Uint8ClampedArray(target * target * 4);
   const dx = (target - dw) >> 1, dy = (target - dh) >> 1;
   for (let y = 0; y < dh; y++) out.set(cells.subarray(y * dw * 4, (y + 1) * dw * 4), ((y + dy) * target + dx) * 4);
-  return { out: { w: target, h: target, data: out }, clean: out.slice(), mask, notes, count, pal, hasBg, removedShare, mode, key: o.key + '|' + target };
+  return { out: { w: target, h: target, data: out }, clean: out.slice(), count, pal, mode, key: o.key + '|' + target };
+}
+
+function convertCells(g, cols, rows, o) {
+  const notes = [];
+  const bg = bgAndClean(g, cols, rows, o, notes);
+  const r = finishCells(g, cols, rows, bg.mask, { ...o, hasBg: bg.hasBg, removedShare: bg.removedShare }, notes);
+  return { out: r.out, clean: r.clean, mask: bg.mask, notes, count: r.count, pal: r.pal, hasBg: bg.hasBg, removedShare: bg.removedShare, mode: r.mode, key: r.key };
 }
 
 /* ------------------------------------------------------------
@@ -1442,15 +1515,15 @@ function looksLikeSheet(d) {
 function pipeline() {
   const src = S.src;
   if (!S.det) S.det = detectGrid(src.w, src.h, src.data);
-  const sheet = S.mode === 'sheet';
-  resolveGeometry(sheet);
+  const sheet = S.mode === 'sheet', block = S.mode === 'block';
+  resolveGeometry(sheet || block);
   const geo = S.geo;
   if (!S.grid || S.grid.geo !== geo) S.grid = { geo, rgba: extractGrid(src.w, src.h, src.data, geo.xs, geo.ys) };
   const g = S.grid.rgba, cols = geo.cols, rows = geo.rows;
 
   // les retouches sont liées à une géométrie donnée
   const gk = cols + 'x' + rows + '@' + geo.ox.toFixed(2) + ',' + geo.oy.toFixed(2);
-  if (S.geoKey !== gk) { S.geoKey = gk; S.maskEdits.clear(); S.outEdits.clear(); S.undo.length = S.redo.length = 0; S.outKey = null; S.sheet = null; S.sprites = []; }
+  if (S.geoKey !== gk) { S.geoKey = gk; S.maskEdits.clear(); S.outEdits.clear(); S.undo.length = S.redo.length = 0; S.outKey = null; S.sheet = null; S.sprites = []; S.block = null; S.blockMask = null; }
 
   const notes = [];
   const o = {
@@ -1459,6 +1532,7 @@ function pipeline() {
     paletteN: +$('paletteN').value, dither: $('optDither').checked, resSize: $('resSize').value, margin: +$('margin').value,
   };
   if (sheet) { pipelineSheet(o, gk, notes); return; }
+  if (S.mode === 'block') { pipelineBlock(o, gk, notes); return; }
 
   const r = convertCells(g, cols, rows, { ...o, maskEdits: S.maskEdits, conf: geo.conf, key: gk });
   S.mask = r.mask;
@@ -1494,11 +1568,15 @@ function pipeline() {
   }
   if (pal.after > 48 && !$('paletteN').value && !r.mode.startsWith('a'))
     notes.push(['The image is noisy (JPEG): reduce the palette to a few colours to clean it up.', '']);
-  // une planche chargée par erreur en mode « texture unique » : on le signale
+  // une planche ou un gabarit de bloc chargé par erreur en mode « texture unique » : on le signale
   if (S.hintSrc !== src) {
     S.hintSrc = src;
-    const d = detectSheet(g, cols, rows, o.tol);
-    if (looksLikeSheet(d)) notes.push([`This image looks like a sheet of ${d.LX.length - 1} × ${d.LY.length - 1} sprites: choose "Sprite sheet" under Image type.`, '']);
+    const b = detectBlockFaces(g, cols, rows, o.tol);
+    if (b) notes.push(['This image looks like a cube block template (6 faces): choose "Cube block" under Image type.', '']);
+    else {
+      const d = detectSheet(g, cols, rows, o.tol);
+      if (looksLikeSheet(d)) notes.push([`This image looks like a sheet of ${d.LX.length - 1} × ${d.LY.length - 1} sprites: choose "Sprite sheet" under Image type.`, '']);
+    }
   }
   showAlert(notes.length ? notes.map(n => n[0]).join(' ') : '', notes[0] ? notes[0][1] : '');
   renderOutput(); renderSrcOverlay(); updateButtons();
@@ -1508,6 +1586,12 @@ function pipeline() {
 /* ------------------------------------------------------------
    6ter) PLANCHE : chaque tuile passe dans le même pipeline
    ------------------------------------------------------------ */
+/* Extrait une tuile rectangulaire (en pixels) de l'image chargée. */
+function cropSrc(px0, py0, tw, th) {
+  const src = S.src, td = new Uint8ClampedArray(tw * th * 4);
+  for (let y = 0; y < th; y++) { const s = ((py0 + y) * src.w + px0) * 4; td.set(src.data.subarray(s, s + tw * 4), y * tw * 4); }
+  return td;
+}
 function pipelineSheet(o, gk, notes) {
   const src = S.src, geo = S.geo, g = S.grid.rgba, cols = geo.cols, rows = geo.rows;
   const auto = $('sheetAuto').checked;
@@ -1554,11 +1638,7 @@ function pipelineSheet(o, gk, notes) {
     });
     S.sheetKey = mk;
   }
-  const crop = (px0, py0, tw, th) => {
-    const td = new Uint8ClampedArray(tw * th * 4);
-    for (let y = 0; y < th; y++) { const s = ((py0 + y) * src.w + px0) * 4; td.set(src.data.subarray(s, s + tw * 4), y * tw * 4); }
-    return td;
-  };
+  const crop = cropSrc;
 
   // ---- passe 1 : emplacement et détection de la grille de chaque tuile ----
   // La grille de pixels est cherchée DANS chaque tuile : les tuiles d'une planche
@@ -1642,6 +1722,244 @@ function pipelineSheet(o, gk, notes) {
   saveSettings();
 }
 const fmtPx = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(2).replace(/\.?0+$/, ''));
+
+/* ------------------------------------------------------------
+   6quater) GABARIT DE BLOC : les 6 faces d'un cube
+   Layout classique des gabarits (fond vert des générateurs d'images) :
+        [haut]
+   [c1][c2][c3][c4]   ← bande centrale : 4 faces de côté, jointives ou non
+        [bas]
+   Les bandes sont séparées par leur LARGEUR de contenu : les rangées du
+   haut et du bas ne couvrent qu'une face, celles du milieu quatre — même
+   quand les faces se touchent sans gouttière.
+   ------------------------------------------------------------ */
+function detectBlockFaces(g, cols, rows, tol) {
+  const a = [0, 0, 0];
+  const ref = borderRef(g, cols, rows, tol);
+  const occ = new Uint8Array(cols * rows);
+  for (let i = 0; i < occ.length; i++) occ[i] = sheetOccupied(g, i, ref, tol, a) ? 1 : 0;
+  // largeur de contenu par ligne
+  const w = new Float32Array(rows);
+  for (let y = 0; y < rows; y++) { let n = 0; for (let x = 0; x < cols; x++) n += occ[y * cols + x]; w[y] = n; }
+  let W = 0; for (let y = 0; y < rows; y++) if (w[y] > W) W = w[y];
+  if (W < 8) return null;
+  // bande centrale : les lignes larges (des lignes internes plus faibles ne la coupent pas)
+  let my0 = -1, my1 = -1;
+  for (let y = 0; y < rows; y++) if (w[y] > 0.55 * W) { if (my0 < 0) my0 = y; my1 = y; }
+  if (my0 < 0 || my1 - my0 + 1 < 4) return null;
+  const colRange = (y0, y1) => {
+    let x0 = cols, x1 = -1;
+    for (let y = y0; y <= y1; y++) for (let x = 0; x < cols; x++) if (occ[y * cols + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; }
+    return x1 < 0 ? null : [x0, x1];
+  };
+  // bandes du haut et du bas : tout le contenu au-dessus / en dessous de la bande centrale
+  const thin = 0.02 * W;
+  let ty1 = my0 - 1; while (ty1 >= 0 && w[ty1] <= thin) ty1--;      // saute la gouttière s'il y en a une
+  if (ty1 < 0) return null;
+  let ty0 = ty1; while (ty0 > 0 && w[ty0 - 1] > thin) ty0--;
+  let by0 = my1 + 1; while (by0 < rows && w[by0] <= thin) by0++;
+  if (by0 >= rows) return null;
+  let by1 = by0; while (by1 < rows - 1 && w[by1 + 1] > thin) by1++;
+  const tb = colRange(ty0, ty1), bb = colRange(by0, by1);
+  if (!tb || !bb) return null;
+  // les 4 faces de côté : tranches de colonnes de la bande centrale, séparées
+  // par des gouttières quand il y en a
+  const runs = [];
+  for (let x = 0; x < cols; x++) {
+    let any = false;
+    for (let y = my0; y <= my1; y++) if (occ[y * cols + x]) { any = true; break; }
+    if (any) { if (runs.length && runs[runs.length - 1][1] === x - 1) runs[runs.length - 1][1] = x; else runs.push([x, x]); }
+  }
+  const mid = colRange(my0, my1), span = mid[1] - mid[0] + 1;
+  let sideX = null;   // 4 paires [x0, x1)
+  if (runs.length === 4) {
+    const wd = runs.map(r => r[1] - r[0] + 1);
+    if (Math.max(...wd) <= 1.7 * Math.min(...wd)) sideX = runs.map(r => [r[0], r[1] + 1]);
+  }
+  if (!sideX) {
+    // faces jointives : découpe régulière d'après la largeur du dessus
+    const Fx = Math.max(tb[1] - tb[0] + 1, bb[1] - bb[0] + 1);
+    if (Math.abs(span / Fx - 4) > 0.3) return null;
+    sideX = [];
+    for (let k = 0; k < 4; k++) sideX.push([mid[0] + Math.round(k * span / 4), mid[0] + Math.round((k + 1) * span / 4)]);
+  }
+  // cohérence : faces à peu près carrées, dessus et dessous de la même taille
+  const sideH = my1 - my0 + 1, topH = ty1 - ty0 + 1, botH = by1 - by0 + 1, Fw = span / 4;
+  if (topH < 0.6 * sideH || topH > 1.5 * sideH || botH < 0.6 * sideH || botH > 1.5 * sideH) return null;
+  if (sideH < 0.6 * Fw || sideH > 1.5 * Fw) return null;
+  // charnière : le dessus et le dessous doivent tomber sur la même face de côté
+  const centers = sideX.map(s => (s[0] + s[1]) / 2);
+  const near = (c) => { let bi = -1, bd = 1e9; centers.forEach((m, i) => { const d = Math.abs(m - c); if (d < bd) { bd = d; bi = i; } }); return [bi, bd]; };
+  const [h, dT] = near((tb[0] + tb[1] + 1) / 2), [h2, dB] = near((bb[0] + bb[1] + 1) / 2);
+  if (h !== h2 || dT > 0.3 * Fw || dB > 0.3 * Fw) return null;
+  // noms : la face sous le dessus est « north », puis on tourne autour du cube
+  const order = ['north', 'east', 'south', 'west'], F = med(sideX.map(s => s[1] - s[0]));
+  const faces = [{ name: 'up', x0: sideX[h][0], y0: ty0, x1: sideX[h][1], y1: ty1 + 1 }];
+  sideX.forEach((s, i) => faces.push({ name: order[(i - h + 4) % 4], x0: s[0], y0: my0, x1: s[1], y1: my1 + 1 }));
+  faces.push({ name: 'down', x0: sideX[h][0], y0: by0, x1: sideX[h][1], y1: by1 + 1 });
+  if (faces.some(f => f.x1 - f.x0 < 4 || f.y1 - f.y0 < 4)) return null;
+  return { faces, F, hinge: h };
+}
+
+/* ------------------------------------------------------------
+   Pipeline du gabarit de bloc : le fond vert est retiré UNE FOIS sur
+   les pixels de l'image entière (le vert entoure toujours le patron,
+   même entre deux faces jointives), puis chaque face est recadrée au
+   pixel près et passe dans la fin du pipeline (recadrage, palette).
+   ------------------------------------------------------------ */
+const EMPTY_MAP = new Map();
+function pipelineBlock(o, gk, notes) {
+  const src = S.src, geo = S.geo, cols = geo.cols, rows = geo.rows;
+  const bk = gk + '|' + o.tol;
+  if (!S.block || S.block.key !== bk) {
+    const det = detectBlockFaces(S.grid.rgba, cols, rows, o.tol);
+    const prev = S.block;
+    S.block = det ? { key: bk, ...det } : null;
+    if (!det) notes.push(['No cube layout found: this mode expects 4 side faces in a row with one face above and one below (classic green-screen template). Check the tolerance, or use "Sprite sheet".', 'warn']);
+    // les retouches suivent les faces (même nom) tant que le nombre ne change pas
+    const same = prev && det && prev.faces.length === det.faces.length && prev.faces.every((f, i) => f.name === det.faces[i].name);
+    if (!same) { S.sprites = []; S.sel = 0; }
+  }
+  S.sheetKey = bk;
+  const bl = S.block;
+  if (!bl) {
+    S.sprites = []; S.out = null; outBase = null; S.mask = null; S.blockMask = null;
+    $('blockInfo').textContent = 'No cube layout detected.';
+    $('gridInfo').textContent = '';
+    $('srcMeta').textContent = `${src.w} × ${src.h} px${src.factor > 1 ? ' (downscaled)' : ''}`;
+    $('outMeta').textContent = ''; $('palInfo').textContent = ''; $('fileInfo').textContent = '';
+    renderGallery(); renderOutput(); renderSrcOverlay(); updateButtons(); sheetSummary();
+    showAlert(notes.length ? notes.map(n => n[0]).join(' ') : '', 'warn');
+    return;
+  }
+  if (S.sprites.length !== bl.faces.length) {
+    const old = S.sprites;
+    S.sprites = bl.faces.map(f => old.find(p => p && p.name === f.name)
+      || { maskEdits: new Map(), edits: new Map(), undo: [], redo: [], on: true, out: null, base: null, outKey: null, gk: null, cache: null });
+  }
+
+  // ---- fond retiré une seule fois, sur les pixels de l'image entière ----
+  const mk = [gk, o.bgMode, o.tol, o.pickedBg ? o.pickedBg.join(',') : '', o.optPockets, o.optFringe, o.optSpeckle, src.w, src.h].join('|');
+  if (!S.blockMask || S.blockMask.key !== mk) {
+    const mnotes = [];
+    const bg = bgAndClean(src.data, src.w, src.h, { ...o, maskEdits: EMPTY_MAP }, mnotes);
+    S.blockMask = { key: mk, base: bg.mask, notes: mnotes };
+  }
+  const pmask = S.blockMask.base.slice();
+  // les retouches visent des cases de la grille de l'image :elles couvrent leurs pixels
+  let esum = 0;
+  for (const [i, v] of S.maskEdits) {
+    esum += i;
+    const gx = i % cols, gy = (i / cols) | 0;
+    if (gx >= cols || gy >= rows) continue;
+    for (let y = geo.ys[gy]; y < geo.ys[gy + 1]; y++) for (let x = geo.xs[gx]; x < geo.xs[gx + 1]; x++) pmask[y * src.w + x] = v;
+  }
+  notes.push(...S.blockMask.notes);
+
+  // ---- réglage de la grille de pixels, commun à toutes les faces ----
+  const mode = $('gridMode').value, manual = mode !== 'auto';
+  const cc = clamp(Math.round(+$('customCols').value) || 16, 1, 4096), cr = clamp(Math.round(+$('customRows').value) || 16, 1, 4096);
+
+  // ---- passe 1 : recadrage fin de chaque face (contenu réel, au pixel) ----
+  const live = [];
+  for (let t = 0; t < bl.faces.length; t++) {
+    const f = bl.faces[t], sp = S.sprites[t];
+    sp.num = t + 1; sp.name = f.name;
+    sp.cx0 = f.x0; sp.cx1 = f.x1; sp.cy0 = f.y0; sp.cy1 = f.y1;
+    const wx0 = geo.xs[f.x0], wx1 = geo.xs[f.x1], wy0 = geo.ys[f.y0], wy1 = geo.ys[f.y1];
+    let px0 = wx1, py0 = wy1, px1 = -1, py1 = -1;
+    for (let y = wy0; y < wy1; y++) for (let x = wx0; x < wx1; x++) {
+      const i = y * src.w + x, m = pmask[i];
+      if (m === 1 || m === 2 || src.data[i * 4 + 3] < 128) continue;
+      if (x < px0) px0 = x; if (x > px1) px1 = x; if (y < py0) py0 = y; if (y > py1) py1 = y;
+    }
+    if (px1 < 0) { sp.void = true; sp.out = null; sp.base = null; sp.mask = null; sp.cache = null; continue; }
+    sp.void = false;
+    const tw = px1 - px0 + 1, th = py1 - py0 + 1;
+    const ck = [px0, py0, tw, th, mk, esum, manual ? mode : 'auto', cc, cr].join(',');
+    if (!sp.cache || sp.cache.key !== ck) {
+      const td = cropSrc(px0, py0, tw, th);
+      // le fond est déjà retiré : cuit dans l'alpha de la tuile
+      for (let y = 0; y < th; y++) {
+        const mrow = (py0 + y) * src.w + px0;
+        for (let x = 0; x < tw; x++) { const m = pmask[mrow + x]; if (m === 1 || m === 2) td[(y * tw + x) * 4 + 3] = 0; }
+      }
+      const c = { key: ck, td, tw, th, ex: edgeProfile(tw, th, td, 'x'), ey: edgeProfile(tw, th, td, 'y') };
+      if (!manual) c.best = detectBest(tw, th, td, c.ex, c.ey);
+      sp.cache = c;
+    }
+    live.push(sp);
+  }
+  // consensus de la taille de case (médiane des faces) : accepté seulement
+  // s'il est solide ; sinon chaque face reste en 1 px = 1 case (image douce,
+  // sans grille nette — une grille approximative déchirerait les faces)
+  let B = null, conf = 'none';
+  if (!manual) {
+    const bx = [], by = [], nx = [], un = [];
+    for (const sp of live) { const b = sp.cache && sp.cache.best; if (b) { bx.push(b.bx); by.push(b.by); nx.push(b.norm); un.push(b.uni); } }
+    if (bx.length) {
+      const cand = { bx: med(bx), by: med(by), norm: med(nx), uni: med(un) };
+      if (cand.norm >= 0.85 && cand.uni >= 0.95) { B = cand; conf = 'high'; }
+    }
+  }
+
+  // ---- passe 2 : extraction et conversion de chaque face ----
+  for (const sp of live) {
+    const { td, tw, th, ex, ey } = sp.cache;
+    let bx, by, ox, oy, cf = conf, man = false;
+    if (!manual) { bx = B ? B.bx : 1; by = B ? B.by : 1; ox = B ? phaseOf(ex, bx) : 0; oy = B ? phaseOf(ey, by) : 0; }
+    else if (mode === 'custom') { bx = tw / cc; by = th / cr; ox = phaseOf(ex, bx); oy = phaseOf(ey, by); cf = 'manual'; man = true; }
+    else { bx = by = +mode; ox = phaseOf(ex, bx); oy = phaseOf(ey, by); cf = 'manual'; man = true; }
+    const sgk = bx.toFixed(4) + 'x' + by.toFixed(4) + '@' + ox.toFixed(2) + ',' + oy.toFixed(2) + '|' + sp.cache.key;
+    if (sp.gk !== sgk) {
+      sp.gk = sgk; sp.maskEdits.clear();
+      sp.geo = makeGeometry(tw, th, bx, by, ox, oy, cf, man);
+      sp.rgba = extractGrid(tw, th, td, sp.geo.xs, sp.geo.ys);
+    }
+    const sg = sp.geo;
+    // le fond est déjà retiré (cuit dans l'alpha) : plus de masque ici
+    const r = finishCells(sp.rgba, sg.cols, sg.rows, new Uint8Array(sg.cols * sg.rows), { ...o, maskEdits: EMPTY_MAP, conf: cf, key: sgk }, []);
+    sp.mask = null;
+    sp.out = r.out; sp.base = r.clean; sp.count = r.count; sp.pal = r.pal;
+    if (!r.out) { sp.void = true; continue; }
+    sp.void = false;
+    if (sp.outKey !== r.key) { sp.outKey = r.key; sp.edits.clear(); sp.undo.length = sp.redo.length = 0; }
+    for (const [k, v] of sp.edits) { const p = k.split(','), x = +p[0], y = +p[1]; if (x < r.out.w && y < r.out.h) r.out.data.set(v, (y * r.out.w + x) * 4); }
+  }
+  S.sel = clamp(S.sel, 0, S.sprites.length - 1);
+  activateSprite(S.sel);
+
+  // masque par case (affichage + retouche) : majorité des pixels de la case
+  const cm = new Uint8Array(cols * rows);
+  for (let gy = 0; gy < rows; gy++) for (let gx = 0; gx < cols; gx++) {
+    let n = 0, t = 0;
+    for (let y = geo.ys[gy]; y < geo.ys[gy + 1]; y++) for (let x = geo.xs[gx]; x < geo.xs[gx + 1]; x++) {
+      t++; const m = pmask[y * src.w + x]; if (m === 1 || m === 2) n++;
+    }
+    if (n && n * 2 >= t) cm[gy * cols + gx] = 1;
+  }
+  S.mask = cm;
+
+  // ---- interface ----
+  const w1 = S.sprites[1] && S.sprites[1].cache ? S.sprites[1].cache.tw : geo.xs[bl.faces[1].x1] - geo.xs[bl.faces[1].x0];
+  const h1 = S.sprites[1] && S.sprites[1].cache ? S.sprites[1].cache.th : geo.ys[bl.faces[1].y1] - geo.ys[bl.faces[1].y0];
+  $('blockInfo').textContent = `Cube · 6 faces · ${fmtPx(w1)} × ${fmtPx(h1)} px per face · top & bottom over the ${bl.faces.find(f => f.name === 'north').name} face`;
+  $('gridInfo').textContent = manual
+    ? `Manual grid · ${mode === 'custom' ? cc + ' × ' + cr + ' pixels per face' : mode + ' px per pixel'}`
+    : B
+      ? `Face grid · ${fmtPx(B.bx)} × ${fmtPx(B.by)} px per cell · solid`
+      : 'Faces kept at full resolution · no solid pixel grid';
+  $('srcMeta').textContent = `${src.w} × ${src.h} px${src.factor > 1 ? ' (downscaled)' : ''}`;
+  $('palInfo').textContent = '';
+  updateSpriteMeta();
+  if (o.bgMode === 'color' && !o.pickedBg) notes.push(['Pick the colour to remove with the eyedropper, then click the original.', 'warn']);
+  if (!manual && !B) notes.push(['No solid pixel grid found on the faces: each face is extracted at full resolution. Pick an output resolution (16–64 px) to downscale, or a cell size under Grid.', '']);
+  if (!S.sprites.some(s => s.out)) notes.push(['No face contains any pixels: check the tolerance, or choose "None" as the background.', 'warn']);
+  showAlert(notes.length ? notes.map(n => n[0]).join(' ') : '', notes[0] ? notes[0][1] : '');
+  renderGallery(); renderOutput(); renderSrcOverlay(); updateButtons(); sheetSummary();
+  saveSettings();
+}
+
 /* ============================================================
    7) AFFICHAGE : vues, grilles, survol
    ============================================================ */
@@ -1678,7 +1996,9 @@ function drawGridLines(ctx, xs, ys, scale, minPx) {
 /* ---------- vue Original ---------- */
 function renderSrcOverlay() {
   if (!S.src || !S.geo) return;
-  const { xs, ys, cols, rows } = S.geo, mask = S.mask, sheet = S.mode === 'sheet' && S.sheet;
+  const { xs, ys, cols, rows } = S.geo, mask = S.mask;
+  const sheet = S.mode === 'sheet' && S.sheet;
+  const block = S.mode === 'block' && S.block;
   const stage = $('srcStage'), cv = $('srcOver'), ctx = cv.getContext('2d');
   const z = S.zoomSrc || fitZoom($('srcView'), S.src.w, S.src.h);
   const sc = sizeStage(stage, cv, S.src.w, S.src.h, z);
@@ -1702,12 +2022,17 @@ function renderSrcOverlay() {
   }
   if (S.showGrid) drawGridLines(ctx, xs, ys, sc, 6);
   if (sheet) drawSheetLines(ctx, xs, ys, sc);
+  if (block) drawBlockRects(ctx, xs, ys, sc);
   if (S.hoverSrc >= 0) {
     const gy = (S.hoverSrc / cols) | 0, gx = S.hoverSrc % cols;
     if (sheet) {   // tuile survolée
       const sj = sheet.colOf[gx], si = sheet.rowOf[gy];
       ctx.lineWidth = 3 / sc; ctx.strokeStyle = 'rgba(84,196,88,.95)';
       ctx.strokeRect(xs[sheet.LX[sj]], ys[sheet.LY[si]], xs[sheet.LX[sj + 1]] - xs[sheet.LX[sj]], ys[sheet.LY[si + 1]] - ys[sheet.LY[si]]);
+    }
+    else if (block) {   // face survolée
+      const f = S.block.faces.find(q => gx >= q.x0 && gx < q.x1 && gy >= q.y0 && gy < q.y1);
+      if (f) { ctx.lineWidth = 3 / sc; ctx.strokeStyle = 'rgba(84,196,88,.95)'; ctx.strokeRect(xs[f.x0], ys[f.y0], xs[f.x1] - xs[f.x0], ys[f.y1] - ys[f.y0]); }
     }
     ctx.lineWidth = 2 / sc; ctx.strokeStyle = 'rgba(0,0,0,.7)';
     ctx.strokeRect(xs[gx] + 1 / sc, ys[gy] + 1 / sc, xs[gx + 1] - xs[gx] - 2 / sc, ys[gy + 1] - ys[gy] - 2 / sc);
@@ -1737,6 +2062,12 @@ function drawSheetLines(ctx, xs, ys, scale) {
   for (let k = 1; k < sh.LX.length - 1; k++) { const x = xs[sh.LX[k]]; ctx.beginPath(); ctx.moveTo(x, ys[sh.LY[0]]); ctx.lineTo(x, ys[sh.LY[sh.sr]]); ctx.stroke(); }
   for (let k = 1; k < sh.LY.length - 1; k++) { const y = ys[sh.LY[k]]; ctx.beginPath(); ctx.moveTo(xs[sh.LX[0]], y); ctx.lineTo(xs[sh.LX[sh.sc]], y); ctx.stroke(); }
 }
+/* Contour des 6 faces détectées sur l'original. */
+function drawBlockRects(ctx, xs, ys, scale) {
+  const bl = S.block; if (!bl) return;
+  ctx.lineWidth = 2 / scale; ctx.strokeStyle = 'rgba(84,196,88,.85)';
+  for (const f of bl.faces) ctx.strokeRect(xs[f.x0], ys[f.y0], xs[f.x1] - xs[f.x0], ys[f.y1] - ys[f.y0]);
+}
 function srcCellFromEvent(e) {
   const r = $('srcOver').getBoundingClientRect();
   const x = Math.floor((e.clientX - r.left) / r.width * S.src.w), y = Math.floor((e.clientY - r.top) / r.height * S.src.h);
@@ -1765,7 +2096,7 @@ function renderOutput() {
 function blitOutput() {
   const cv = $('cvOut');
   cv.getContext('2d').putImageData(new ImageData(S.out.data, S.out.w, S.out.h), 0, 0);
-  if (S.mode === 'sheet') { const sp = S.sprites[S.sel]; if (sp && sp.thumbCv) blitThumb(sp, sp.thumbCv); }
+  if (S.mode !== 'single') { const sp = S.sprites[S.sel]; if (sp && sp.thumbCv) blitThumb(sp, sp.thumbCv); }
 }
 function renderOutOverlay() {
   const out = S.out; if (!out) return;
@@ -1847,25 +2178,35 @@ function selectSprite(i) {
 /* Stats du sprite sélectionné, affichées dans l'en-tête du panneau Texture. */
 function updateSpriteMeta() {
   const sp = S.sprites[S.sel];
-  $('outMeta').textContent = (S.mode === 'sheet' && sp && sp.out)
+  $('outMeta').textContent = (S.mode !== 'single' && sp && sp.out)
     ? `${sp.out.w} × ${sp.out.h} · ${sp.count} px · ${sp.pal.after} colour${sp.pal.after > 1 ? 's' : ''}` : '';
 }
 const blitThumb = (sp, cv) => cv.getContext('2d').putImageData(new ImageData(sp.out.data, sp.out.w, sp.out.h), 0, 0);
 function renderGallery() {
   const box = $('gallery'), top = box.scrollTop, left = box.scrollLeft;
+  // l'animation d'entrée ne rejoue que si le contenu de la galerie a réellement changé
+  const key = S.sheetKey + '#' + S.sprites.map(s => s.out ? s.out.w + 'x' + s.out.h : 'v').join(',');
+  const animate = box.dataset.k !== key;
+  box.dataset.k = key;
+  box.classList.toggle('anim', animate);
   box.replaceChildren();
   S.sprites.forEach((sp, i) => {
     const el = document.createElement('div');
+    el.style.setProperty('--i', Math.min(i, 24));
     el.className = 'thumb' + (i === S.sel ? ' sel' : '') + (sp.on ? '' : ' off') + (sp.out ? '' : ' void');
     el.tabIndex = 0; el.setAttribute('role', 'button'); el.setAttribute('aria-pressed', String(i === S.sel));
-    el.title = sp.out ? `Sprite ${sp.num} · ${sp.out.w} × ${sp.out.h}` : sp.void ? 'Empty cell' : 'Sprite with no content (all taken for background)';
+    const label = S.mode === 'block' ? `${sp.name} face` : `Sprite ${sp.num}`;
+    el.title = sp.out ? `${label} · ${sp.out.w} × ${sp.out.h}` : sp.void ? 'Empty cell' : `${label} with no content (all taken for background)`;
     el.setAttribute('aria-label', el.title);
     if (sp.out) { const c = document.createElement('canvas'); c.width = sp.out.w; c.height = sp.out.h; blitThumb(sp, c); el.append(c); }
     sp.thumbCv = sp.out ? el.firstChild : null;
-    const num = document.createElement('span'); num.className = 'num'; num.textContent = sp.num; el.append(num);
+    const num = document.createElement('span'); num.className = 'num';
+    num.textContent = S.mode === 'block' ? sp.name : sp.num; el.append(num);
     const inc = document.createElement('button');
     inc.type = 'button'; inc.className = 'inc'; inc.setAttribute('aria-pressed', String(sp.on));
-    inc.setAttribute('aria-label', `${sp.on ? 'Exclude' : 'Include'} sprite ${sp.num} ${sp.on ? 'from' : 'in'} the export`); inc.title = 'Include in / exclude from the export';
+    const what = S.mode === 'block' ? 'face' : 'sprite';
+    inc.setAttribute('aria-label', `${sp.on ? 'Exclude' : 'Include'} ${what} ${S.mode === 'block' ? sp.name : sp.num} ${sp.on ? 'from' : 'in'} the export`);
+    inc.title = 'Include in / exclude from the export';
     inc.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>';
     inc.onclick = e => { e.stopPropagation(); sp.on = !sp.on; renderGallery(); sheetSummary(); };
     el.append(inc);
@@ -1876,11 +2217,14 @@ function renderGallery() {
   box.scrollTop = top; box.scrollLeft = left;
 }
 function sheetSummary() {
-  if (S.mode !== 'sheet') return;
+  if (S.mode === 'single') return;
+  const block = S.mode === 'block';
   const list = S.sprites.filter(s => s.on && s.out), nVoid = S.sprites.length - S.sprites.filter(s => s.out).length;
-  $('galMeta').textContent = `${S.sprites.length} sprites · ${list.length} to export${nVoid ? ` · ${nVoid} empty${nVoid > 1 ? 's' : ''}` : ''}`;
+  $('galMeta').textContent = block
+    ? `${list.length} of ${S.sprites.length} faces to export${list.length < S.sprites.length && nVoid ? ` · ${nVoid} empty` : ''}`
+    : `${S.sprites.length} sprites · ${list.length} to export${nVoid ? ` · ${nVoid} empty${nVoid > 1 ? 's' : ''}` : ''}`;
   $('btnZip').disabled = $('btnSheetPng').disabled = !list.length;
-  $('fileInfo').textContent = list.length ? `${list.length} file${list.length > 1 ? 's' : ''} · ${spriteName(list[0])}${list.length > 1 ? ' …' : ''}` : 'No sprites to export.';
+  $('fileInfo').textContent = list.length ? `${list.length} file${list.length > 1 ? 's' : ''} · ${spriteName(list[0])}${list.length > 1 ? ' …' : ''}` : block ? 'No faces to export.' : 'No sprites to export.';
 }
 
 /* ============================================================
@@ -1890,7 +2234,9 @@ let runQueued = false;
 function scheduleRun() { if (runQueued) return; runQueued = true; requestAnimationFrame(() => { runQueued = false; run(); }); }
 
 /* Masque : cliquer-glisser sur l'original bascule fond / objet. En mode
-   planche, la case visée appartient au sprite sous le curseur. */
+   planche, la case visée appartient au sprite sous le curseur ; en mode
+   bloc, le masque porte sur l'image entière (le fond y est retiré une
+   seule fois), comme en mode texture unique. */
 function maskTarget(gi) {
   if (S.mode !== 'sheet' || !S.sheet) return { sp: null, li: gi };
   const geo = S.geo, gx = gi % geo.cols, gy = (gi / geo.cols) | 0, sh = S.sheet;
@@ -2001,23 +2347,31 @@ function updateButtons() {
   $('btnResetOut').disabled = !S.outEdits.size;
   $('btnClearMask').disabled = !maskEditsCount();
 }
-/* Type d'image : texture unique ou planche de sprites. */
+/* Type d'image : texture unique, planche de sprites ou gabarit de bloc. */
 function setMode() {
   S.mode = $('appMode').value;
-  const sheet = S.mode === 'sheet';
-  $('sheetFields').hidden = !sheet; $('offField').hidden = sheet; $('prefixField').hidden = !sheet; $('sheetBtns').hidden = !sheet;
-  $('galbar').hidden = !sheet; $('gallery').hidden = !sheet;
-  $('hOut').textContent = sheet ? 'Selected sprite' : 'Texture';
+  const sheet = S.mode === 'sheet', block = S.mode === 'block', multi = sheet || block;
+  $('sheetFields').hidden = !sheet; $('blockFields').hidden = !block;
+  $('offField').hidden = multi; $('prefixField').hidden = !multi; $('sheetBtns').hidden = !multi;
+  $('galbar').hidden = !multi; $('gallery').hidden = !multi;
+  $('hOut').textContent = sheet ? 'Selected sprite' : block ? 'Selected face' : 'Texture';
   $('outEmpty').querySelector('p').textContent = sheet
     ? 'The sheet\'s sprites appear here, ready to touch up and export.'
-    : 'The texture will appear here, ready to touch up pixel by pixel and download at 16, 32 or 64 px.';
-  $('btnDownload').title = sheet ? 'Download the selected sprite' : 'Download the texture';
-  $('customLabel').textContent = sheet ? 'Pixels across, and down (per sprite)' : 'Cells across, and down';
-  $('gridMode').querySelector('option[value="custom"]').textContent = sheet ? 'Pixels per sprite (exact)' : 'Number of cells (exact)';
+    : block
+      ? 'The block\'s 6 faces appear here, ready to touch up and export as up / down / north / east / south / west.'
+      : 'The texture will appear here, ready to touch up pixel by pixel and download at 16, 32 or 64 px.';
+  $('btnDownload').title = sheet ? 'Download the selected sprite' : block ? 'Download the selected face' : 'Download the texture';
+  $('btnSheetPng').textContent = block ? 'Rebuilt template (.png)' : 'Rebuilt sheet (.png)';
+  // une face de bloc est une texture plein cadre : pas de marge transparente par défaut
+  if (block && $('margin').value === '1') $('margin').value = '0';
+  $('customLabel').textContent = sheet ? 'Pixels across, and down (per sprite)' : block ? 'Pixels across, and down (per face)' : 'Cells across, and down';
+  $('gridMode').querySelector('option[value="custom"]').textContent = sheet ? 'Pixels per sprite (exact)' : block ? 'Pixels per face (exact)' : 'Number of cells (exact)';
   $('srcHint').innerHTML = sheet
     ? '<b>Click-drag</b> on the original: a kept cell becomes background (red), a background cell is kept (green), for the sprite under the cursor. <b>Click</b> a thumbnail to touch up that sprite. <b>Arrow keys</b> switch sprites.'
-    : '<b>Click-drag</b> on the original: a kept cell becomes background (red), a background cell is kept (green). The result updates right away.';
-  S.sheet = null; S.sprites = []; S.sel = 0; S.sheetKey = '';
+    : block
+      ? '<b>Click-drag</b> on the original: a kept cell becomes background (red), a background cell is kept (green), for the face under the cursor. <b>Click</b> a thumbnail to touch up that face. <b>Arrow keys</b> switch faces.'
+      : '<b>Click-drag</b> on the original: a kept cell becomes background (red), a background cell is kept (green). The result updates right away.';
+  S.sheet = null; S.sprites = []; S.sel = 0; S.sheetKey = ''; S.block = null; S.blockMask = null;
   updateBgUi();
 }
 const updateSheetUi = () => { $('sheetManual').hidden = $('sheetAuto').checked; };
@@ -2050,7 +2404,10 @@ function zoomFit(btn) {
    9) EXPORT
    ============================================================ */
 const filePrefix = () => { const s = S.src; return ($('prefix').value.trim() || (s ? s.base : 'texture')).replace(/[\\/:*?"<>|]+/g, '_').slice(0, 48) || 'texture'; };
-function spriteName(sp) { return `${filePrefix()}_${String(sp.num).padStart(String(S.sprites.length).length, '0')}.png`; }
+function spriteName(sp) {
+  if (S.mode === 'block') return `${filePrefix()}_${sp.name || 'face' + sp.num}.png`;
+  return `${filePrefix()}_${String(sp.num).padStart(String(S.sprites.length).length, '0')}.png`;
+}
 function saveBlob(blob, name) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = name;
@@ -2096,16 +2453,19 @@ const exportable = () => S.sprites.filter(s => s.on && s.out);
 
 async function exportZip() {
   const list = exportable(); if (!list.length) return;
+  const what = S.mode === 'block' ? 'face' : 'sprite', zipName = `${filePrefix()}${S.mode === 'block' ? '_block' : '_sprites'}.zip`;
   try {
     const files = [];
     for (const sp of list) files.push({ name: spriteName(sp), data: await pngBytes(sp.out.data, sp.out.w, sp.out.h) });
-    saveBlob(makeZip(files), `${filePrefix()}_sprites.zip`);
-    showAlert(`${files.length} sprite${files.length > 1 ? 's' : ''} exported to ${filePrefix()}_sprites.zip.`);
+    saveBlob(makeZip(files), zipName);
+    showAlert(`${files.length} ${what}${files.length > 1 ? 's' : ''} exported to ${zipName}.`);
   } catch (e) { console.error(e); showAlert('Export failed: ' + e.message, 'err'); }
 }
 /* Tous les sprites retenus, remis en place sur une grille régulière et à la même taille. */
 async function exportSheetPng() {
-  const list = exportable(), sh = S.sheet; if (!list.length || !sh) return;
+  const list = exportable(); if (!list.length) return;
+  if (S.mode === 'block') return exportBlockPng(list);
+  const sh = S.sheet; if (!sh) return;
   const sc = sh.sc, sr = sh.sr, T = Math.max(...list.map(s => s.out.w));
   const data = new Uint8ClampedArray(sc * T * sr * T * 4);
   S.sprites.forEach((sp, i) => {
@@ -2116,10 +2476,32 @@ async function exportSheetPng() {
   try { saveBlob(new Blob([await pngBytes(data, sc * T, sr * T)], { type: 'image/png' }), `${filePrefix()}_planche.png`); }
   catch (e) { console.error(e); showAlert('Export failed: ' + e.message, 'err'); }
 }
+/* Gabarit reconstruit : les 6 faces remises à leur place du patron, fond transparent. */
+async function exportBlockPng(list) {
+  const bl = S.block; if (!bl) return;
+  const T = Math.max(...list.map(s => s.out.w));
+  const F = bl.F || med(bl.faces.map(f => f.x1 - f.x0)) || 1;
+  let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+  for (const f of bl.faces) { if (f.x0 < x0) x0 = f.x0; if (f.y0 < y0) y0 = f.y0; if (f.x1 > x1) x1 = f.x1; if (f.y1 > y1) y1 = f.y1; }
+  const k = T / F;
+  const W = Math.max(1, Math.round((x1 - x0) * k)), H = Math.max(1, Math.round((y1 - y0) * k));
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+  bl.faces.forEach((f, i) => {
+    const sp = S.sprites[i]; if (!sp || !sp.on || !sp.out) return;
+    const fc = document.createElement('canvas'); fc.width = sp.out.w; fc.height = sp.out.h;
+    fc.getContext('2d').putImageData(new ImageData(sp.out.data, sp.out.w, sp.out.h), 0, 0);
+    x.drawImage(fc, Math.round((f.x0 - x0) * k), Math.round((f.y0 - y0) * k), Math.round((f.x1 - f.x0) * k), Math.round((f.y1 - f.y0) * k));
+  });
+  try { saveBlob(new Blob([await pngBytes(x.getImageData(0, 0, W, H).data, W, H)], { type: 'image/png' }), `${filePrefix()}_template.png`); }
+  catch (e) { console.error(e); showAlert('Export failed: ' + e.message, 'err'); }
+}
 
 function download() {
   if (!S.out || !S.src) return;
-  const name = S.mode === 'sheet' ? spriteName(S.sprites[S.sel]) : `${S.src.base}_${S.out.w}x${S.out.h}.png`;
+  const name = S.mode !== 'single'
+    ? (S.sprites[S.sel] ? spriteName(S.sprites[S.sel]) : `${S.src.base}.png`)
+    : `${S.src.base}_${S.out.w}x${S.out.h}.png`;
   $('cvOut').toBlob(blob => {
     if (!blob) { showAlert('Export failed.', 'err'); return; }
     saveBlob(blob, name);
@@ -2207,10 +2589,13 @@ function bindEditing() {
     if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); e.shiftKey ? redoOut() : undoOut(); return; }
     if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); redoOut(); return; }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (S.mode === 'sheet' && S.sprites.length > 1 && e.key.startsWith('Arrow')) {
+    if (S.mode !== 'single' && S.sprites.length > 1 && e.key.startsWith('Arrow')) {
       e.preventDefault();
-      const sc = S.sheet.sc, d = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' ? -sc : sc;
-      selectSprite(S.sel + d); return;
+      if (S.mode === 'sheet') {
+        const sc = S.sheet.sc, d = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' ? -sc : sc;
+        selectSprite(S.sel + d);
+      } else selectSprite(S.sel + (e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1));
+      return;
     }
     if (k === 'b') setOutTool('brush'); else if (k === 'e') setOutTool('erase'); else if (k === 'i') setOutTool('pick');
     else if (k === 'm') setSrcTool('mask'); else if (k === 'k') setSrcTool('bgPick'); else if (k === 'g') toggleGrid();
@@ -2222,6 +2607,7 @@ function bindControls() {
   $('file').onchange = () => { loadFile($('file').files[0]); $('file').value = ''; };
   $('btnSample').onclick = loadSample;
   $('btnSampleSheet').onclick = loadSampleSheet;
+  $('btnSampleBlock').onclick = loadSampleBlock;
 
   $('appMode').addEventListener('change', () => { setMode(); run(); });
   $('sheetAuto').addEventListener('change', () => { updateSheetUi(); run(); });
@@ -2356,6 +2742,71 @@ function loadSampleSheet() {
   const url = c.toDataURL('image/jpeg', 0.86);
   const img = new Image();
   img.onload = () => { setSelect($('appMode'), 'sheet'); setMode(); installSource(img, url, 'example-sheet.jpg'); };
+  img.onerror = () => showAlert('Could not generate the sample image.', 'err');
+  img.src = url;
+}
+
+/* Exemple de gabarit de bloc : 6 faces de 16 × 16 px (agrandies ×12) posées
+   avec des gouttières sur un fond vert, layout classique (4 côtés à la file,
+   dessus et dessous au-dessus / en dessous de la 2e face). */
+function loadSampleBlock() {
+  const k = 12, F = 16 * k, gap = 2 * k;
+  const c = document.createElement('canvas');
+  c.width = 4 * F + 5 * gap; c.height = 3 * F + 4 * gap;
+  const x = c.getContext('2d');
+  x.fillStyle = '#0be20b'; x.fillRect(0, 0, c.width, c.height);
+  const px = (ox, oy, cx, cy, w, h, col) => { x.fillStyle = col; x.fillRect(ox + cx * k, oy + cy * k, w * k, h * k); };
+  const face = (ox, oy, motif) => {
+    px(ox, oy, 0, 0, 16, 16, '#565b4e');
+    px(ox, oy, 1, 1, 14, 14, '#494d42');
+    px(ox, oy, 2, 2, 12, 12, '#565b4e');
+    for (const [rx, ry] of [[1, 1], [14, 1], [1, 14], [14, 14]]) px(ox, oy, rx, ry, 1, 1, '#8a8f7d');
+    motif(ox, oy);
+  };
+  const hinge = 1;
+  const X = (q) => gap + q * (F + gap), Y = (r) => gap + r * (F + gap);
+  // dessus : anneau rayé + bouton rouge
+  face(X(hinge), Y(0), (ox, oy) => {
+    for (let cy = 0; cy < 16; cy++) for (let cx = 0; cx < 16; cx++) {
+      const d = Math.hypot(cx - 7.5, cy - 7.5);
+      if (d > 4.2 && d < 6.2) px(ox, oy, cx, cy, 1, 1, ((cx + cy) & 3) < 2 ? '#e8c33a' : '#33352d');
+    }
+    px(ox, oy, 6, 6, 4, 4, '#b03a34'); px(ox, oy, 7, 7, 2, 2, '#e06058');
+  });
+  // côté ouest : grille d'aération
+  face(X(0), Y(1), (ox, oy) => {
+    px(ox, oy, 4, 4, 8, 8, '#3a3d34');
+    for (let i = 0; i < 4; i++) px(ox, oy, 5 + i * 2, 4, 1, 8, '#191b16');
+    px(ox, oy, 3, 3, 10, 1, '#6e7362'); px(ox, oy, 3, 12, 10, 1, '#6e7362');
+  });
+  // côté nord : écran
+  face(X(1), Y(1), (ox, oy) => {
+    px(ox, oy, 3, 3, 10, 10, '#2c2f27');
+    px(ox, oy, 4, 4, 8, 8, '#2fae6f');
+    px(ox, oy, 5, 5, 3, 3, '#4fd68c'); px(ox, oy, 10, 10, 2, 2, '#196648');
+  });
+  // côté est : panneau à câbles
+  face(X(2), Y(1), (ox, oy) => {
+    px(ox, oy, 4, 3, 8, 10, '#474b40');
+    px(ox, oy, 5, 4, 2, 2, '#c8b93a'); px(ox, oy, 5, 7, 2, 2, '#c8b93a'); px(ox, oy, 5, 10, 2, 2, '#c8603a');
+    px(ox, oy, 9, 4, 2, 8, '#20221d');
+  });
+  // côté sud : panneau d'avertissement
+  face(X(3), Y(1), (ox, oy) => {
+    px(ox, oy, 4, 4, 8, 8, '#4b4f44');
+    px(ox, oy, 5, 5, 3, 3, '#e8c33a'); px(ox, oy, 6, 6, 1, 1, '#2a2c26');
+    px(ox, oy, 9, 5, 2, 1, '#d5d8cc'); px(ox, oy, 9, 7, 2, 1, '#d5d8cc');
+    for (let i = 0; i < 3; i++) px(ox, oy, 5, 9 + i * 2, 6, 1, '#3a3d34');
+  });
+  // dessous : croix de renfort
+  face(X(hinge), Y(2), (ox, oy) => {
+    px(ox, oy, 3, 3, 10, 10, '#3c3f36');
+    for (let i = 0; i < 10; i++) { px(ox, oy, 3 + i, 3 + i, 1, 1, '#8a8f7d'); px(ox, oy, 12 - i, 3 + i, 1, 1, '#8a8f7d'); }
+    px(ox, oy, 7, 7, 2, 2, '#6e7362');
+  });
+  const url = c.toDataURL('image/png');
+  const img = new Image();
+  img.onload = () => { setSelect($('appMode'), 'block'); setMode(); installSource(img, url, 'example-block.png'); };
   img.onerror = () => showAlert('Could not generate the sample image.', 'err');
   img.src = url;
 }
